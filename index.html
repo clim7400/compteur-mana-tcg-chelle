@@ -3,480 +3,408 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Compteur de Mana TCG - Échelle Graduée</title>
-    <!-- Tailwind CSS pour la mise en page responsive -->
+    <title>Compteur de Mana TCG</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Polices Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    
+    <!-- Polices Google Fonts : Inter et JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+
     <style>
+        /* Variables de thème par défaut (Cyan pour J1, Violet pour J2) */
         :root {
             --p1-primary: #38bdf8;
-            --p1-glow: rgba(56, 189, 248, 0.55);
-            --p1-bg: rgba(14, 165, 233, 0.14);
+            --p1-glow: rgba(56, 189, 248, 0.45);
+            --p1-bg: rgba(8, 51, 68, 0.35);
             --p1-border: rgba(56, 189, 248, 0.35);
 
             --p2-primary: #c084fc;
-            --p2-glow: rgba(192, 132, 252, 0.55);
-            --p2-bg: rgba(168, 85, 247, 0.14);
+            --p2-glow: rgba(192, 132, 252, 0.45);
+            --p2-bg: rgba(59, 7, 100, 0.35);
             --p2-border: rgba(192, 132, 252, 0.35);
         }
 
-        body {
+        html, body {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
             font-family: 'Inter', sans-serif;
-            background-color: #070b14;
+            background-color: #020617; /* slate-950 */
             color: #f8fafc;
-            touch-action: manipulation;
             user-select: none;
-            overflow-x: hidden;
+            -webkit-user-select: none;
+            touch-action: manipulation;
         }
 
-        .font-fantasy {
-            font-family: 'Cinzel', serif;
+        /* Grille subtile en arrière-plan */
+        .bg-grid-pattern {
+            background-image: 
+                linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
         }
 
-        /* Cartes des joueurs dynamiques selon le thème choisi */
-        #p1-container {
-            background: radial-gradient(circle at top right, var(--p1-bg), rgba(15, 23, 42, 0.96) 75%);
-            border: 1px solid var(--p1-border);
-            box-shadow: 0 10px 35px -10px var(--p1-glow);
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
         }
 
-        #p2-container {
-            background: radial-gradient(circle at bottom left, var(--p2-bg), rgba(15, 23, 42, 0.96) 75%);
-            border: 1px solid var(--p2-border);
-            box-shadow: 0 10px 35px -10px var(--p2-glow);
+        /* Zones Joueurs */
+        #p2-zone {
+            background: linear-gradient(180deg, var(--p2-bg) 0%, rgba(2, 6, 23, 0.92) 100%);
+            border-bottom: 1px solid var(--p2-border);
         }
 
-        .p1-text { color: var(--p1-primary); }
-        .p1-glow-text { text-shadow: 0 0 18px var(--p1-glow); }
-        .p1-fill {
-            background: linear-gradient(90deg, rgba(255,255,255,0.15) 0%, var(--p1-primary) 100%);
-            box-shadow: 0 0 18px var(--p1-glow);
+        #p1-zone {
+            background: linear-gradient(0deg, var(--p1-bg) 0%, rgba(2, 6, 23, 0.92) 100%);
+            border-top: 1px solid var(--p1-border);
         }
 
-        .p2-text { color: var(--p2-primary); }
-        .p2-glow-text { text-shadow: 0 0 18px var(--p2-glow); }
-        .p2-fill {
-            background: linear-gradient(90deg, rgba(255,255,255,0.15) 0%, var(--p2-primary) 100%);
-            box-shadow: 0 0 18px var(--p2-glow);
+        .p1-accent { color: var(--p1-primary); }
+        .p1-border-accent { border-color: var(--p1-border); }
+        .p1-bar {
+            background-color: var(--p1-primary);
+            box-shadow: 0 0 12px var(--p1-glow);
         }
 
-        /* Ligne d'échelle graduée interactive */
+        .p2-accent { color: var(--p2-primary); }
+        .p2-border-accent { border-color: var(--p2-border); }
+        .p2-bar {
+            background-color: var(--p2-primary);
+            box-shadow: 0 0 12px var(--p2-glow);
+        }
+
+        /* Règle d'échelle graduée compacte et interactive */
         .scale-track {
             position: relative;
-            height: 54px;
-            background: rgba(2, 6, 23, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            border-radius: 14px;
+            height: 22px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 8px;
             cursor: pointer;
-            touch-action: none; /* Permet le glissement fluide au doigt */
-            overflow: visible;
+            touch-action: none; /* Bloque le scroll pendant le glissement au doigt */
         }
 
         .scale-fill {
             height: 100%;
-            border-radius: 12px;
-            transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            border-radius: 7px;
+            transition: width 0.14s cubic-bezier(0.22, 1, 0.36, 1);
             position: relative;
         }
 
-        /* Curseur lumineux à l'extrémité de la jauge */
         .scale-thumb {
             position: absolute;
-            right: -6px;
-            top: -4px;
-            bottom: -4px;
-            width: 12px;
+            right: -4px;
+            top: -2px;
+            bottom: -2px;
+            width: 8px;
             background: #ffffff;
             border-radius: 999px;
-            box-shadow: 0 0 12px #ffffff, 0 0 20px currentColor;
-            transition: transform 0.15s ease;
+            box-shadow: 0 0 8px #ffffff;
         }
 
-        .scale-track:active .scale-thumb {
-            transform: scaleY(1.12) scaleX(1.2);
-        }
-
-        /* Graduations verticales sur la règle */
-        .tick-line {
+        .tick-mark {
             width: 1px;
-            background-color: rgba(255, 255, 255, 0.18);
-            pointer-events: none;
+            background-color: rgba(255, 255, 255, 0.22);
         }
-        .tick-line.major {
-            width: 2px;
-            background-color: rgba(255, 255, 255, 0.45);
-        }
-
-        /* Effet d'appui sur les boutons */
-        .btn-press:active {
-            transform: scale(0.94);
+        .tick-mark.major {
+            width: 1.5px;
+            background-color: rgba(255, 255, 255, 0.55);
         }
 
-        /* Mode face-à-face */
-        .rotate-transition {
-            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        /* Animations et transitions */
+        .btn-tap:active {
+            transform: scale(0.93);
+        }
+
+        .flip-transition {
+            transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .rotated-180 {
             transform: rotate(180deg);
         }
 
-        @keyframes pulsePop {
+        @keyframes flashReset {
+            0% { filter: brightness(1); }
+            35% { filter: brightness(1.65); }
+            100% { filter: brightness(1); }
+        }
+        .animate-flash {
+            animation: flashReset 0.35s ease-out;
+        }
+
+        @keyframes numPop {
             0% { transform: scale(1); }
-            50% { transform: scale(1.15); }
+            50% { transform: scale(1.14); }
             100% { transform: scale(1); }
         }
         .animate-pop {
-            animation: pulsePop 0.25s ease-out;
+            animation: numPop 0.2s ease-out;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4 max-w-3xl mx-auto">
+<body class="bg-grid-pattern flex flex-col justify-between max-w-xl mx-auto">
 
-    <!-- ==================== ZONE JOUEUR 2 (En haut) ==================== -->
-    <section id="p2-container" class="rotate-transition rounded-3xl p-3.5 sm:p-5 flex-1 flex flex-col justify-between relative">
-        <!-- En-tête Joueur 2 : Nom + Valeur Numérique + Surplus -->
+    <!-- ==================== 1. ZONE JOUEUR 2 (Haut ~45%) ==================== -->
+    <section id="p2-zone" class="flip-transition flex-1 min-h-0 flex flex-col justify-between px-3 py-2.5 sm:px-5 sm:py-3.5">
+        <!-- En-tête compact sur une ligne -->
         <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-                <button onclick="cyclePlayerTheme(2)" title="Changer la couleur du Joueur 2" class="w-5 h-5 rounded-full border-2 border-white/60 shadow-md transition transform hover:scale-110" style="background-color: var(--p2-primary);"></button>
-                <h2 id="p2-name-display" onclick="openSettings()" class="font-fantasy font-bold text-lg sm:text-2xl p2-text tracking-wider cursor-pointer hover:brightness-125 transition">
-                    Joueur 2
-                </h2>
+            <div class="flex items-center gap-2 min-w-0">
+                <button onclick="cycleTheme(2)" title="Changer la couleur du Joueur 2" class="w-4 h-4 rounded-full border border-white/70 shrink-0 shadow transition active:scale-90" style="background-color: var(--p2-primary);"></button>
+                <input id="p2-name" type="text" value="Joueur 2" maxlength="16" onchange="saveNames()" aria-label="Nom du Joueur 2" class="bg-transparent font-bold text-sm sm:text-base p2-accent tracking-wide focus:outline-none focus:border-b focus:border-white/40 truncate w-36 sm:w-48">
             </div>
-
-            <div class="flex items-center gap-2">
-                <!-- Badge de surplus si mana > 20 -->
-                <span id="p2-overcap-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse">
-                    +0 Surplus
-                </span>
-                <!-- Affichage numérique clair -->
-                <div class="bg-slate-950/80 border border-slate-700/80 px-3.5 py-1 rounded-2xl flex items-baseline gap-1">
-                    <span id="p2-mana" class="font-fantasy font-black text-3xl sm:text-4xl p2-text p2-glow-text">20</span>
-                    <span class="text-xs font-bold text-slate-400">/ <span class="max-mana-display">20</span></span>
-                </div>
-            </div>
+            <span class="text-[11px] font-mono-num font-bold text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-800 shrink-0">
+                MAX 20
+            </span>
         </div>
 
-        <!-- Ligne d'échelle graduée interactive (0 à 20) -->
-        <div class="my-3 sm:my-4">
-            <!-- Repères numériques au-dessus de l'échelle -->
-            <div id="p2-scale-numbers" class="flex justify-between text-[10px] sm:text-xs font-bold text-slate-400 px-1 mb-1">
-                <!-- Généré dynamiquement par JS (0 à 20) -->
-            </div>
-
-            <!-- Barre graduée cliquable et glissable -->
-            <div id="p2-scale-track" class="scale-track" data-player="2">
-                <!-- Remplissage lumineux -->
-                <div id="p2-scale-fill" class="scale-fill p2-fill" style="width: 100%;">
-                    <div class="scale-thumb p2-text"></div>
-                </div>
-                <!-- Superposition des graduations (ticks) -->
-                <div id="p2-scale-ticks" class="absolute inset-0 flex justify-between items-end px-0.5 pointer-events-none">
-                    <!-- Généré dynamiquement par JS -->
-                </div>
-            </div>
-        </div>
-
-        <!-- Contrôles rapides & Bouton Début du tour -->
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-            <!-- Boutons de réduction -->
-            <div class="flex gap-1.5">
-                <button onclick="changeMana(2, -5)" class="btn-press bg-slate-800/95 hover:bg-red-950/90 border border-slate-700 hover:border-red-500/50 text-red-400 font-bold text-base sm:text-lg w-12 h-12 sm:w-14 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
-                    -5
-                </button>
-                <button onclick="changeMana(2, -1)" class="btn-press bg-slate-800/95 hover:bg-red-950/90 border border-slate-700 hover:border-red-500/50 text-red-300 font-extrabold text-xl sm:text-2xl w-14 h-12 sm:w-16 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
+        <!-- Centre en 3 colonnes : Boutons Gauche | Chiffre + Échelle | Boutons Droite -->
+        <div class="flex items-center justify-between gap-2.5 sm:gap-4 my-auto py-1">
+            <!-- Colonne gauche : -1 et -5 -->
+            <div class="flex flex-col gap-2 shrink-0">
+                <button onclick="changeMana(2, -1)" class="btn-tap w-14 h-12 sm:w-16 sm:h-14 rounded-2xl bg-slate-900/95 hover:bg-red-950/80 border border-slate-700/90 hover:border-red-500/50 text-red-300 font-mono-num font-extrabold text-xl sm:text-2xl flex items-center justify-center shadow-md transition">
                     -1
                 </button>
+                <button onclick="changeMana(2, -5)" class="btn-tap w-14 h-11 sm:w-16 sm:h-12 rounded-2xl bg-slate-900/95 hover:bg-red-950/80 border border-slate-700/90 hover:border-red-500/50 text-red-400 font-mono-num font-bold text-base sm:text-lg flex items-center justify-center shadow-md transition">
+                    -5
+                </button>
             </div>
 
-            <!-- Bouton Début du tour Joueur 2 -->
-            <button onclick="startTurn(2)" class="btn-press order-first sm:order-none w-full sm:flex-1 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm sm:text-base tracking-wide border flex items-center justify-center gap-2 shadow-lg transition" style="border-color: var(--p2-border); box-shadow: 0 0 15px var(--p2-bg);">
-                <svg class="w-4 h-4 p2-text" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-                <span>Début du tour (<span class="max-mana-display">20</span>)</span>
-            </button>
+            <!-- Colonne centrale : Grand chiffre + Règle graduée interactive 0-20 -->
+            <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-1">
+                <div class="relative flex items-center justify-center mb-1.5">
+                    <span id="p2-mana" class="font-mono-num font-extrabold text-5xl sm:text-7xl text-white leading-none tracking-tight drop-shadow">20</span>
+                    <span id="p2-surplus" class="hidden ml-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-mono-num font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                        +0
+                    </span>
+                </div>
 
-            <!-- Boutons d'augmentation -->
-            <div class="flex gap-1.5">
-                <button onclick="changeMana(2, 1)" class="btn-press bg-slate-800/95 hover:bg-slate-700 border border-slate-700 p2-text font-extrabold text-xl sm:text-2xl w-14 h-12 sm:w-16 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
+                <!-- Échelle graduée interactive (0 à 20) -->
+                <div class="w-full">
+                    <div id="p2-track" class="scale-track w-full" data-player="2">
+                        <div id="p2-fill" class="scale-fill p2-bar" style="width: 100%;">
+                            <div class="scale-thumb"></div>
+                        </div>
+                        <div id="p2-ticks" class="absolute inset-0 flex justify-between items-end px-1 pointer-events-none"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] sm:text-[10px] font-mono-num font-bold text-slate-400 px-0.5 mt-0.5">
+                        <span>0</span>
+                        <span>5</span>
+                        <span>10</span>
+                        <span>15</span>
+                        <span>20</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonne droite : +1 et +5 -->
+            <div class="flex flex-col gap-2 shrink-0">
+                <button onclick="changeMana(2, 1)" class="btn-tap w-14 h-12 sm:w-16 sm:h-14 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 p2-accent font-mono-num font-extrabold text-xl sm:text-2xl flex items-center justify-center shadow-md transition">
                     +1
                 </button>
-                <button onclick="changeMana(2, 5)" class="btn-press bg-slate-800/95 hover:bg-slate-700 border border-slate-700 p2-text font-bold text-base sm:text-lg w-12 h-12 sm:w-14 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
+                <button onclick="changeMana(2, 5)" class="btn-tap w-14 h-11 sm:w-16 sm:h-12 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 p2-accent font-mono-num font-bold text-base sm:text-lg flex items-center justify-center shadow-md transition">
                     +5
                 </button>
             </div>
         </div>
+
+        <!-- Bas de zone : Bouton large "Début du tour (20)" -->
+        <button onclick="startTurn(2)" class="btn-tap w-full h-10 sm:h-11 rounded-xl bg-slate-900/95 hover:bg-slate-800 border p2-border-accent text-white font-bold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow transition">
+            <svg class="w-4 h-4 p2-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Début du tour (20)</span>
+        </button>
     </section>
 
-    <!-- ==================== BARRE CENTRALE D'OUTILS ==================== -->
-    <nav class="my-2 px-2 py-1.5 bg-slate-900/95 border border-slate-800 rounded-2xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shadow-xl">
-        <!-- Compteur de Tours interactif -->
-        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5 shadow-inner">
-            <button onclick="changeTurn(-1)" title="Tour précédent" class="btn-press w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white font-bold text-sm transition">
+    <!-- ==================== 2. BARRE CENTRALE FINE (~44px) ==================== -->
+    <nav class="h-[46px] shrink-0 bg-slate-900/95 border-y border-slate-800 px-2 flex items-center justify-between gap-1.5 z-20 shadow-lg">
+        <!-- Compteur de tours : - | Tour 1 | + | ↺ -->
+        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg h-8 px-1 gap-0.5 shrink-0">
+            <button onclick="changeTurn(-1)" title="Tour précédent" class="btn-tap w-6 h-6 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold text-sm flex items-center justify-center">
                 -
             </button>
-            <div class="px-2 flex items-center gap-1 select-none">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tour</span>
-                <span id="turn-counter" class="font-fantasy font-black text-amber-400 text-sm sm:text-base">1</span>
-            </div>
-            <button onclick="changeTurn(1)" title="Tour suivant" class="btn-press w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white font-bold text-sm transition">
+            <span class="px-1 text-[11px] sm:text-xs font-extrabold text-slate-200 whitespace-nowrap">
+                Tour <span id="turn-display" class="font-mono-num text-amber-400">1</span>
+            </span>
+            <button onclick="changeTurn(1)" title="Tour suivant" class="btn-tap w-6 h-6 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold text-sm flex items-center justify-center">
                 +
             </button>
-            <button onclick="resetGame()" title="Nouvelle partie (Tour 1 et Manas à 20)" class="btn-press w-7 h-7 ml-0.5 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-red-950/80 text-slate-400 hover:text-red-300 border border-slate-800 transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <button onclick="resetFullGame()" title="Réinitialiser la partie (Tour 1 et Manas à 20)" class="btn-tap w-6 h-6 ml-0.5 rounded bg-slate-900 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-800 text-xs font-bold flex items-center justify-center">
+                ↺
             </button>
         </div>
 
-        <!-- Bouton Central : Nouveau tour / Réinitialiser les 2 joueurs à 20 (+1 Tour) -->
-        <button onclick="startTurnBoth()" class="btn-press flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-gradient-to-r from-cyan-950/90 to-purple-950/90 hover:from-cyan-900 hover:to-purple-900 text-white text-xs sm:text-sm font-bold border border-slate-700 shadow transition">
-            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span class="truncate">Nouveau Tour (Tous à <span class="max-mana-display">20</span>)</span>
+        <!-- Bouton Nouveau Tour (Tous à 20 et Tour +1) -->
+        <button onclick="newTurnBoth()" class="btn-tap flex-1 h-8 px-2 rounded-lg bg-gradient-to-r from-cyan-950 to-purple-950 hover:from-cyan-900 hover:to-purple-900 border border-slate-700 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 truncate shadow-sm">
+            <span class="truncate">Nouveau Tour</span>
         </button>
 
-        <!-- Groupe d'outils droite : Face-à-face, Plein écran, Paramètres, Aide -->
-        <div class="flex items-center gap-1 sm:gap-1.5">
-            <!-- Mode Face-à-Face -->
-            <button id="flip-btn" onclick="toggleFlip()" title="Pivoter le Joueur 2 à 180° pour poser l'écran au milieu de la table" class="btn-press flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
+        <!-- Boutons rapides droite : Face-à-face, Plein écran, Aide (?) -->
+        <div class="flex items-center gap-1 shrink-0">
+            <!-- Face-à-face (rotation 180° J2) -->
+            <button id="flip-btn" onclick="toggleFlip()" title="Mode face-à-face (pivote le Joueur 2 à 180°)" class="btn-tap h-8 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center justify-center gap-1 transition">
                 <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
-                <span class="hidden md:inline">Face-à-face</span>
+                <span class="hidden sm:inline text-[11px] font-semibold">Face-à-face</span>
             </button>
 
-            <!-- Bouton Plein Écran -->
-            <button id="fullscreen-btn" onclick="toggleFullscreen()" title="Activer ou quitter le mode plein écran" class="btn-press flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
-                <svg id="fullscreen-icon" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-                <span id="fullscreen-text" class="hidden lg:inline">Plein écran</span>
+            <!-- Plein écran -->
+            <button id="fs-btn" onclick="toggleFullscreen()" title="Plein écran" class="btn-tap h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 flex items-center justify-center transition">
+                <svg id="fs-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
             </button>
 
-            <!-- Paramètres -->
-            <button onclick="openSettings()" title="Paramètres et couleurs" class="btn-press p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            </button>
-
-            <!-- Aide GitHub Pages -->
-            <button onclick="openHelpModal()" title="Comment héberger sur GitHub Pages" class="btn-press p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <!-- Aide GitHub (?) -->
+            <button onclick="openHelp()" title="Aide GitHub Pages" class="btn-tap h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 font-extrabold text-xs flex items-center justify-center transition">
+                ?
             </button>
         </div>
     </nav>
 
-    <!-- ==================== ZONE JOUEUR 1 (En bas) ==================== -->
-    <section id="p1-container" class="rounded-3xl p-3.5 sm:p-5 flex-1 flex flex-col justify-between relative">
-        <!-- En-tête Joueur 1 : Nom + Valeur Numérique + Surplus -->
+    <!-- ==================== 3. ZONE JOUEUR 1 (Bas ~45%) ==================== -->
+    <section id="p1-zone" class="flex-1 min-h-0 flex flex-col justify-between px-3 py-2.5 sm:px-5 sm:py-3.5">
+        <!-- En-tête compact sur une ligne -->
         <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-                <button onclick="cyclePlayerTheme(1)" title="Changer la couleur du Joueur 1" class="w-5 h-5 rounded-full border-2 border-white/60 shadow-md transition transform hover:scale-110" style="background-color: var(--p1-primary);"></button>
-                <h2 id="p1-name-display" onclick="openSettings()" class="font-fantasy font-bold text-lg sm:text-2xl p1-text tracking-wider cursor-pointer hover:brightness-125 transition">
-                    Joueur 1
-                </h2>
+            <div class="flex items-center gap-2 min-w-0">
+                <button onclick="cycleTheme(1)" title="Changer la couleur du Joueur 1" class="w-4 h-4 rounded-full border border-white/70 shrink-0 shadow transition active:scale-90" style="background-color: var(--p1-primary);"></button>
+                <input id="p1-name" type="text" value="Joueur 1" maxlength="16" onchange="saveNames()" aria-label="Nom du Joueur 1" class="bg-transparent font-bold text-sm sm:text-base p1-accent tracking-wide focus:outline-none focus:border-b focus:border-white/40 truncate w-36 sm:w-48">
             </div>
-
-            <div class="flex items-center gap-2">
-                <!-- Badge de surplus si mana > 20 -->
-                <span id="p1-overcap-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse">
-                    +0 Surplus
-                </span>
-                <!-- Affichage numérique clair -->
-                <div class="bg-slate-950/80 border border-slate-700/80 px-3.5 py-1 rounded-2xl flex items-baseline gap-1">
-                    <span id="p1-mana" class="font-fantasy font-black text-3xl sm:text-4xl p1-text p1-glow-text">20</span>
-                    <span class="text-xs font-bold text-slate-400">/ <span class="max-mana-display">20</span></span>
-                </div>
-            </div>
+            <span class="text-[11px] font-mono-num font-bold text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-800 shrink-0">
+                MAX 20
+            </span>
         </div>
 
-        <!-- Ligne d'échelle graduée interactive (0 à 20) -->
-        <div class="my-3 sm:my-4">
-            <!-- Repères numériques au-dessus de l'échelle -->
-            <div id="p1-scale-numbers" class="flex justify-between text-[10px] sm:text-xs font-bold text-slate-400 px-1 mb-1">
-                <!-- Généré dynamiquement par JS (0 à 20) -->
-            </div>
-
-            <!-- Barre graduée cliquable et glissable -->
-            <div id="p1-scale-track" class="scale-track" data-player="1">
-                <!-- Remplissage lumineux -->
-                <div id="p1-scale-fill" class="scale-fill p1-fill" style="width: 100%;">
-                    <div class="scale-thumb p1-text"></div>
-                </div>
-                <!-- Superposition des graduations (ticks) -->
-                <div id="p1-scale-ticks" class="absolute inset-0 flex justify-between items-end px-0.5 pointer-events-none">
-                    <!-- Généré dynamiquement par JS -->
-                </div>
-            </div>
-        </div>
-
-        <!-- Contrôles rapides & Bouton Début du tour -->
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-            <!-- Boutons de réduction -->
-            <div class="flex gap-1.5">
-                <button onclick="changeMana(1, -5)" class="btn-press bg-slate-800/95 hover:bg-red-950/90 border border-slate-700 hover:border-red-500/50 text-red-400 font-bold text-base sm:text-lg w-12 h-12 sm:w-14 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
-                    -5
-                </button>
-                <button onclick="changeMana(1, -1)" class="btn-press bg-slate-800/95 hover:bg-red-950/90 border border-slate-700 hover:border-red-500/50 text-red-300 font-extrabold text-xl sm:text-2xl w-14 h-12 sm:w-16 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
+        <!-- Centre en 3 colonnes : Boutons Gauche | Chiffre + Échelle | Boutons Droite -->
+        <div class="flex items-center justify-between gap-2.5 sm:gap-4 my-auto py-1">
+            <!-- Colonne gauche : -1 et -5 -->
+            <div class="flex flex-col gap-2 shrink-0">
+                <button onclick="changeMana(1, -1)" class="btn-tap w-14 h-12 sm:w-16 sm:h-14 rounded-2xl bg-slate-900/95 hover:bg-red-950/80 border border-slate-700/90 hover:border-red-500/50 text-red-300 font-mono-num font-extrabold text-xl sm:text-2xl flex items-center justify-center shadow-md transition">
                     -1
                 </button>
+                <button onclick="changeMana(1, -5)" class="btn-tap w-14 h-11 sm:w-16 sm:h-12 rounded-2xl bg-slate-900/95 hover:bg-red-950/80 border border-slate-700/90 hover:border-red-500/50 text-red-400 font-mono-num font-bold text-base sm:text-lg flex items-center justify-center shadow-md transition">
+                    -5
+                </button>
             </div>
 
-            <!-- Bouton Début du tour Joueur 1 -->
-            <button onclick="startTurn(1)" class="btn-press order-first sm:order-none w-full sm:flex-1 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm sm:text-base tracking-wide border flex items-center justify-center gap-2 shadow-lg transition" style="border-color: var(--p1-border); box-shadow: 0 0 15px var(--p1-bg);">
-                <svg class="w-4 h-4 p1-text" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-                <span>Début du tour (<span class="max-mana-display">20</span>)</span>
-            </button>
+            <!-- Colonne centrale : Grand chiffre + Règle graduée interactive 0-20 -->
+            <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-1">
+                <div class="relative flex items-center justify-center mb-1.5">
+                    <span id="p1-mana" class="font-mono-num font-extrabold text-5xl sm:text-7xl text-white leading-none tracking-tight drop-shadow">20</span>
+                    <span id="p1-surplus" class="hidden ml-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-mono-num font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                        +0
+                    </span>
+                </div>
 
-            <!-- Boutons d'augmentation -->
-            <div class="flex gap-1.5">
-                <button onclick="changeMana(1, 1)" class="btn-press bg-slate-800/95 hover:bg-slate-700 border border-slate-700 p1-text font-extrabold text-xl sm:text-2xl w-14 h-12 sm:w-16 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
+                <!-- Échelle graduée interactive (0 à 20) -->
+                <div class="w-full">
+                    <div id="p1-track" class="scale-track w-full" data-player="1">
+                        <div id="p1-fill" class="scale-fill p1-bar" style="width: 100%;">
+                            <div class="scale-thumb"></div>
+                        </div>
+                        <div id="p1-ticks" class="absolute inset-0 flex justify-between items-end px-1 pointer-events-none"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] sm:text-[10px] font-mono-num font-bold text-slate-400 px-0.5 mt-0.5">
+                        <span>0</span>
+                        <span>5</span>
+                        <span>10</span>
+                        <span>15</span>
+                        <span>20</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonne droite : +1 et +5 -->
+            <div class="flex flex-col gap-2 shrink-0">
+                <button onclick="changeMana(1, 1)" class="btn-tap w-14 h-12 sm:w-16 sm:h-14 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 p1-accent font-mono-num font-extrabold text-xl sm:text-2xl flex items-center justify-center shadow-md transition">
                     +1
                 </button>
-                <button onclick="changeMana(1, 5)" class="btn-press bg-slate-800/95 hover:bg-slate-700 border border-slate-700 p1-text font-bold text-base sm:text-lg w-12 h-12 sm:w-14 sm:h-12 rounded-xl flex items-center justify-center shadow transition">
+                <button onclick="changeMana(1, 5)" class="btn-tap w-14 h-11 sm:w-16 sm:h-12 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 p1-accent font-mono-num font-bold text-base sm:text-lg flex items-center justify-center shadow-md transition">
                     +5
                 </button>
             </div>
         </div>
+
+        <!-- Bas de zone : Bouton large "Début du tour (20)" -->
+        <button onclick="startTurn(1)" class="btn-tap w-full h-10 sm:h-11 rounded-xl bg-slate-900/95 hover:bg-slate-800 border p1-border-accent text-white font-bold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow transition">
+            <svg class="w-4 h-4 p1-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Début du tour (20)</span>
+        </button>
     </section>
-
-    <!-- ==================== MODALE PARAMÈTRES ==================== -->
-    <div id="settings-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-md shadow-2xl">
-            <div class="flex items-center justify-between mb-5">
-                <h3 class="font-fantasy font-bold text-xl text-white">Paramètres de la partie</h3>
-                <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
-            </div>
-
-            <div class="space-y-4">
-                <!-- Joueur 1 -->
-                <div class="p-3 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-2.5">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Joueur 1 (Bas)</label>
-                    <input type="text" id="input-p1-name" maxlength="18" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-sm focus:outline-none focus:border-cyan-400" placeholder="Joueur 1">
-                    <div class="flex items-center gap-2 pt-1">
-                        <span class="text-xs text-slate-400">Couleur :</span>
-                        <button type="button" onclick="selectModalTheme(1, 'cyan')" class="w-6 h-6 rounded-full bg-sky-400 border-2 border-white/40"></button>
-                        <button type="button" onclick="selectModalTheme(1, 'red')" class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white/40"></button>
-                        <button type="button" onclick="selectModalTheme(1, 'emerald')" class="w-6 h-6 rounded-full bg-emerald-400 border-2 border-white/40"></button>
-                        <button type="button" onclick="selectModalTheme(1, 'purple')" class="w-6 h-6 rounded-full bg-purple-400 border-2 border-white/40"></button>
-                    </div>
-                </div>
-
-                <!-- Joueur 2 -->
-                <div class="p-3 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-2.5">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Joueur 2 (Haut)</label>
-                    <input type="text" id="input-p2-name" maxlength="18" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-sm focus:outline-none focus:border-purple-400" placeholder="Joueur 2">
-                    <div class="flex items-center gap-2 pt-1">
-                        <span class="text-xs text-slate-400">Couleur :</span>
-                        <button type="button" onclick="selectModalTheme(2, 'cyan')" class="w-6 h-6 rounded-full bg-sky-400 border-2 border-white/40"></button>
-                        <button type="button" onclick="selectModalTheme(2, 'red')" class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white/40"></button>
-                        <button type="button" onclick="selectModalTheme(2, 'emerald')" class="w-6 h-6 rounded-full bg-emerald-400 border-2 border-white/40"></button>
-                        <button type="button" onclick="selectModalTheme(2, 'purple')" class="w-6 h-6 rounded-full bg-purple-400 border-2 border-white/40"></button>
-                    </div>
-                </div>
-
-                <!-- Échelle max -->
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Graduations de l'échelle (Défaut : 20)</label>
-                    <input type="number" id="input-max-mana" min="5" max="50" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-sm focus:outline-none focus:border-cyan-400" value="20">
-                    <p class="text-[11px] text-slate-400 mt-1">Vous pouvez toujours dépasser ce maximum avec +1 ou +5 (un badge Surplus apparaîtra).</p>
-                </div>
-            </div>
-
-            <div class="mt-6 flex gap-3">
-                <button onclick="closeSettings()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
-                    Annuler
-                </button>
-                <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm shadow-lg transition">
-                    Enregistrer
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- ==================== MODALE AIDE GITHUB PAGES ==================== -->
     <div id="help-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-md shadow-2xl">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="font-fantasy font-bold text-lg text-emerald-400">Héberger sur GitHub Pages</h3>
-                <button onclick="closeHelpModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-extrabold text-base sm:text-lg text-emerald-400">Publier / Mettre à jour sur GitHub</h3>
+                <button onclick="closeHelp()" class="text-slate-400 hover:text-white font-bold text-lg px-2">✕</button>
             </div>
-            <ol class="text-xs sm:text-sm text-slate-300 space-y-2.5 list-decimal list-inside leading-relaxed">
-                <li>Crée un nouveau dépôt (Repository) public sur <strong>GitHub.com</strong>.</li>
-                <li>Clique sur <strong>Add file → Create new file</strong> et nomme-le exactement <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">index.html</code>.</li>
-                <li>Colle l'intégralité du code de cette page et valide avec <strong>Commit changes</strong>.</li>
-                <li>Va dans <strong>Settings → Pages</strong> de ton dépôt.</li>
-                <li>Sous <em>Branch</em>, choisis <strong>main</strong> puis clique sur <strong>Save</strong>. Ton compteur sera accessible en ligne sur mobile et PC !</li>
+            <ol class="text-xs sm:text-sm text-slate-300 space-y-2 list-decimal list-inside leading-relaxed">
+                <li>Ouvre ton dépôt sur <strong>GitHub.com</strong> et clique sur le fichier <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">index.html</code>.</li>
+                <li>Clique sur l'icône <strong>crayon (Edit this file)</strong> en haut à droite.</li>
+                <li>Sélectionne tout l'ancien code (<kbd class="bg-slate-800 px-1 rounded">Ctrl+A</kbd>), supprime-le et colle ce nouveau code.</li>
+                <li>Clique sur le bouton vert <strong>Commit changes...</strong> pour enregistrer.</li>
+                <li>Si ce n'est pas encore activé, va dans <strong>Settings → Pages</strong>, choisis la branche <strong>main</strong> et clique sur <strong>Save</strong>.</li>
             </ol>
-            <div class="mt-5 p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs text-slate-400">
-                💡 <strong>Astuce en jeu :</strong> Touche ou glisse ton doigt directement sur la règle graduée pour régler ton mana instantanément !
+            <div class="mt-4 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400">
+                💡 <strong>Astuce :</strong> Glisse ton doigt directement sur la règle graduée (0 à 20) pour ajuster rapidement ton mana, ou clique sur la pastille colorée à côté du nom pour changer la couleur d'un joueur.
             </div>
-            <button onclick="closeHelpModal()" class="mt-5 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
-                Compris !
+            <button onclick="closeHelp()" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition">
+                Fermer
             </button>
         </div>
     </div>
 
-    <!-- ==================== NOTIFICATION TOAST ==================== -->
-    <div id="toast" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-950/95 border border-slate-700 text-white px-5 py-2.5 rounded-2xl shadow-2xl font-bold text-xs sm:text-sm pointer-events-none opacity-0 transition-opacity duration-300 z-50">
-        Mana restauré !
+    <!-- Notification Toast discrète -->
+    <div id="toast" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-950/95 border border-slate-700 text-white px-4 py-2 rounded-xl shadow-2xl font-bold text-xs pointer-events-none opacity-0 transition-opacity duration-200 z-50">
+        Action effectuée
     </div>
 
-    <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
+    <!-- ==================== SCRIPT LOGIQUE ==================== -->
     <script>
-        // Palettes de couleurs disponibles pour les joueurs
+        const MAX_MANA = 20;
+
+        // Thèmes de couleurs disponibles : Cyan, Violet, Rouge, Émeraude
         const THEMES = {
-            cyan:    { primary: '#38bdf8', glow: 'rgba(56, 189, 248, 0.55)',  bg: 'rgba(14, 165, 233, 0.14)', border: 'rgba(56, 189, 248, 0.35)' },
-            purple:  { primary: '#c084fc', glow: 'rgba(192, 132, 252, 0.55)', bg: 'rgba(168, 85, 247, 0.14)', border: 'rgba(192, 132, 252, 0.35)' },
-            red:     { primary: '#fb7185', glow: 'rgba(251, 113, 133, 0.55)', bg: 'rgba(244, 63, 94, 0.14)',  border: 'rgba(251, 113, 133, 0.35)' },
-            emerald: { primary: '#34d399', glow: 'rgba(52, 211, 153, 0.55)',  bg: 'rgba(16, 185, 129, 0.14)', border: 'rgba(52, 211, 153, 0.35)' }
+            cyan:    { primary: '#38bdf8', glow: 'rgba(56, 189, 248, 0.45)',  bg: 'rgba(8, 51, 68, 0.35)',  border: 'rgba(56, 189, 248, 0.35)' },
+            purple:  { primary: '#c084fc', glow: 'rgba(192, 132, 252, 0.45)', bg: 'rgba(59, 7, 100, 0.35)',  border: 'rgba(192, 132, 252, 0.35)' },
+            red:     { primary: '#fb7185', glow: 'rgba(251, 113, 133, 0.45)', bg: 'rgba(76, 5, 25, 0.35)',   border: 'rgba(251, 113, 133, 0.35)' },
+            emerald: { primary: '#34d399', glow: 'rgba(52, 211, 153, 0.45)',  bg: 'rgba(6, 78, 59, 0.35)',   border: 'rgba(52, 211, 153, 0.35)' }
         };
         const THEME_KEYS = Object.keys(THEMES);
 
-        // État global sauvegardé localement
+        // État global de la partie
         let state = {
             p1Mana: 20,
             p2Mana: 20,
-            maxMana: 20,
             turn: 1,
-            p1Name: "Joueur 1",
-            p2Name: "Joueur 2",
-            p1Theme: "cyan",
-            p2Theme: "purple",
+            p1Name: 'Joueur 1',
+            p2Name: 'Joueur 2',
+            p1Theme: 'cyan',
+            p2Theme: 'purple',
             isFlipped: false
         };
 
-        let tempModalThemes = { 1: "cyan", 2: "purple" };
         let toastTimer = null;
 
         /**
-         * Construit visuellement les graduations (0 à maxMana) sur les deux échelles
+         * Génère les 21 repères visuels (0 à 20) à l'intérieur des deux règles graduées
          */
-        function buildScales() {
+        function buildScaleTicks() {
             [1, 2].forEach(player => {
-                const numbersContainer = document.getElementById(`p${player}-scale-numbers`);
-                const ticksContainer = document.getElementById(`p${player}-scale-ticks`);
-                numbersContainer.innerHTML = '';
-                ticksContainer.innerHTML = '';
-
-                const max = state.maxMana;
-                for (let i = 0; i <= max; i++) {
-                    // Affichage des nombres repères (tous les 5, ou tous les 2 si petite échelle)
-                    const numSpan = document.createElement('span');
-                    numSpan.className = 'w-4 text-center';
-                    const isMajor = (i === 0 || i === max || i % 5 === 0);
-                    numSpan.textContent = isMajor ? i : '·';
-                    if (isMajor) numSpan.classList.add('text-slate-200');
-                    numbersContainer.appendChild(numSpan);
-
-                    // Trait vertical de graduation sur la jauge
+                const container = document.getElementById(`p${player}-ticks`);
+                container.innerHTML = '';
+                for (let i = 0; i <= MAX_MANA; i++) {
                     const tick = document.createElement('div');
-                    tick.className = `tick-line ${isMajor ? 'major h-5' : 'h-3'}`;
-                    ticksContainer.appendChild(tick);
+                    const isMajor = (i % 5 === 0);
+                    tick.className = `tick-mark ${isMajor ? 'major h-3' : 'h-1.5'}`;
+                    container.appendChild(tick);
                 }
             });
         }
 
         /**
-         * Applique les variables CSS de couleur pour chaque joueur
+         * Applique les variables CSS des thèmes sélectionnés
          */
         function applyThemes() {
             [1, 2].forEach(player => {
-                const themeName = player === 1 ? state.p1Theme : state.p2Theme;
-                const t = THEMES[themeName] || THEMES.cyan;
+                const key = player === 1 ? state.p1Theme : state.p2Theme;
+                const t = THEMES[key] || THEMES.cyan;
                 const root = document.documentElement.style;
                 root.setProperty(`--p${player}-primary`, t.primary);
                 root.setProperty(`--p${player}-glow`, t.glow);
@@ -486,7 +414,7 @@
         }
 
         /**
-         * Met à jour toute l'interface (nombres, jauge graduée, badges surplus, rotation)
+         * Met à jour l'ensemble de l'interface graphique
          */
         function updateUI() {
             applyThemes();
@@ -495,303 +423,273 @@
                 const mana = player === 1 ? state.p1Mana : state.p2Mana;
                 const name = player === 1 ? state.p1Name : state.p2Name;
 
-                document.getElementById(`p${player}-name-display`).textContent = name;
                 document.getElementById(`p${player}-mana`).textContent = mana;
+                document.getElementById(`p${player}-name`).value = name;
 
-                // Calcul du pourcentage de remplissage de la ligne d'échelle (plafonné à 100% visuellement)
-                const percentage = Math.min(100, Math.max(0, (mana / state.maxMana) * 100));
-                document.getElementById(`p${player}-scale-fill`).style.width = `${percentage}%`;
+                // Remplissage de l'échelle (plafonné visuellement à 100%)
+                const pct = Math.min(100, Math.max(0, (mana / MAX_MANA) * 100));
+                document.getElementById(`p${player}-fill`).style.width = `${pct}%`;
 
-                // Gestion du badge de surplus si le mana dépasse l'échelle max (ex: 23 / 20 -> +3 Surplus)
-                const overcapBadge = document.getElementById(`p${player}-overcap-badge`);
-                if (mana > state.maxMana) {
-                    overcapBadge.textContent = `+${mana - state.maxMana} Surplus`;
-                    overcapBadge.classList.remove('hidden');
+                // Badge surplus (+X) si le mana dépasse 20
+                const surplusEl = document.getElementById(`p${player}-surplus`);
+                if (mana > MAX_MANA) {
+                    surplusEl.textContent = `+${mana - MAX_MANA}`;
+                    surplusEl.classList.remove('hidden');
                 } else {
-                    overcapBadge.classList.add('hidden');
+                    surplusEl.classList.add('hidden');
                 }
             });
 
-            document.querySelectorAll('.max-mana-display').forEach(el => {
-                el.textContent = state.maxMana;
-            });
+            document.getElementById('turn-display').textContent = state.turn;
 
-            // Mise à jour du compteur de tours
-            const turnEl = document.getElementById('turn-counter');
-            if (turnEl) {
-                turnEl.textContent = state.turn || 1;
-            }
-
-            // Mode face-à-face
-            const p2Container = document.getElementById('p2-container');
+            // Gestion du mode Face-à-face (rotation 180° du Joueur 2)
+            const p2Zone = document.getElementById('p2-zone');
             const flipBtn = document.getElementById('flip-btn');
             if (state.isFlipped) {
-                p2Container.classList.add('rotated-180');
+                p2Zone.classList.add('rotated-180');
                 flipBtn.classList.add('border-cyan-400', 'text-cyan-300');
             } else {
-                p2Container.classList.remove('rotated-180');
+                p2Zone.classList.remove('rotated-180');
                 flipBtn.classList.remove('border-cyan-400', 'text-cyan-300');
             }
         }
 
         /**
-         * Remet les deux joueurs à 20 simultanément et passe au tour suivant
+         * Définit une valeur exacte de mana (utilisé par le glissement sur l'échelle)
          */
-        function startTurnBoth() {
-            state.p1Mana = state.maxMana;
-            state.p2Mana = state.maxMana;
-            state.turn = (state.turn || 1) + 1;
+        function setMana(player, value) {
+            const key = player === 1 ? 'p1Mana' : 'p2Mana';
+            const clamped = Math.max(0, value);
+            if (state[key] === clamped) return;
+
+            state[key] = clamped;
             updateUI();
-            if (navigator.vibrate) navigator.vibrate(40);
-            showToast(`Tour ${state.turn} : Tous les manas à ${state.maxMana}`);
+            if (navigator.vibrate) navigator.vibrate(10);
             saveState();
         }
 
         /**
-         * Ajuste manuellement le numéro du tour (-1 ou +1)
+         * Ajoute ou retire du mana (-1, -5, +1, +5)
+         */
+        function changeMana(player, delta) {
+            const key = player === 1 ? 'p1Mana' : 'p2Mana';
+            state[key] = Math.max(0, state[key] + delta);
+
+            const numEl = document.getElementById(`p${player}-mana`);
+            numEl.classList.remove('animate-pop');
+            void numEl.offsetWidth;
+            numEl.classList.add('animate-pop');
+
+            updateUI();
+            if (navigator.vibrate) navigator.vibrate(20);
+            saveState();
+        }
+
+        /**
+         * Bouton "Début du tour (20)" d'un joueur avec flash visuel
+         */
+        function startTurn(player) {
+            const key = player === 1 ? 'p1Mana' : 'p2Mana';
+            const name = player === 1 ? state.p1Name : state.p2Name;
+            state[key] = MAX_MANA;
+
+            const zoneEl = document.getElementById(`p${player}-zone`);
+            zoneEl.classList.remove('animate-flash');
+            void zoneEl.offsetWidth;
+            zoneEl.classList.add('animate-flash');
+
+            updateUI();
+            if (navigator.vibrate) navigator.vibrate([25, 35, 25]);
+            showToast(`${name} : Mana à 20`);
+            saveState();
+        }
+
+        /**
+         * Bouton "Nouveau Tour" : remet les deux joueurs à 20 et incrémente le tour (+1)
+         */
+        function newTurnBoth() {
+            state.p1Mana = MAX_MANA;
+            state.p2Mana = MAX_MANA;
+            state.turn += 1;
+
+            [1, 2].forEach(p => {
+                const z = document.getElementById(`p${p}-zone`);
+                z.classList.remove('animate-flash');
+                void z.offsetWidth;
+                z.classList.add('animate-flash');
+            });
+
+            updateUI();
+            if (navigator.vibrate) navigator.vibrate(35);
+            showToast(`Tour ${state.turn} — Manas à 20`);
+            saveState();
+        }
+
+        /**
+         * Ajuste manuellement le compteur de tours (-1 ou +1)
          */
         function changeTurn(delta) {
-            state.turn = Math.max(1, (state.turn || 1) + delta);
+            state.turn = Math.max(1, state.turn + delta);
             updateUI();
             if (navigator.vibrate) navigator.vibrate(15);
             saveState();
         }
 
         /**
-         * Réinitialise complètement la partie (Tour 1 + Manas à 20)
+         * Bouton "↺" : réinitialise la partie complète (Tour 1 et Manas à 20)
          */
-        function resetGame() {
+        function resetFullGame() {
             state.turn = 1;
-            state.p1Mana = state.maxMana;
-            state.p2Mana = state.maxMana;
+            state.p1Mana = MAX_MANA;
+            state.p2Mana = MAX_MANA;
             updateUI();
             if (navigator.vibrate) navigator.vibrate([30, 30, 30]);
-            showToast(`Nouvelle partie : Tour 1 — Manas à ${state.maxMana}`);
+            showToast('Partie réinitialisée (Tour 1)');
             saveState();
         }
 
         /**
-         * Ajoute ou retire du mana (-5, -1, +1, +5)
+         * Change le thème de couleur du joueur au clic sur sa pastille
          */
-        function changeMana(player, delta) {
-            const key = player === 1 ? 'p1Mana' : 'p2Mana';
-            const newValue = Math.max(0, state[key] + delta);
-            state[key] = newValue;
-
-            const manaEl = document.getElementById(`p${player}-mana`);
-            manaEl.classList.remove('animate-pop');
-            void manaEl.offsetWidth;
-            manaEl.classList.add('animate-pop');
-
-            updateUI();
-            if (navigator.vibrate) navigator.vibrate(25);
-            saveState();
-        }
-
-        /**
-         * Bouton "Début du tour" : remet le mana du joueur à 20 (ou maxMana)
-         */
-        function startTurn(player) {
-            const key = player === 1 ? 'p1Mana' : 'p2Mana';
-            const playerName = player === 1 ? state.p1Name : state.p2Name;
-            state[key] = state.maxMana;
-
-            const manaEl = document.getElementById(`p${player}-mana`);
-            manaEl.classList.remove('animate-pop');
-            void manaEl.offsetWidth;
-            manaEl.classList.add('animate-pop');
-
-            updateUI();
-            if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
-            showToast(`Début du tour de ${playerName} : Mana à ${state.maxMana}`);
-            saveState();
-        }
-
-        /**
-         * Remet les deux joueurs à 20 simultanément
-         */
-        function startTurnBoth() {
-            state.p1Mana = state.maxMana;
-            state.p2Mana = state.maxMana;
-            updateUI();
-            if (navigator.vibrate) navigator.vibrate(40);
-            showToast(`Nouveau tour : Tous les manas à ${state.maxMana}`);
-            saveState();
-        }
-
-        /**
-         * Active/désactive la rotation à 180° du Joueur 2
-         */
-        function toggleFlip() {
-            state.isFlipped = !state.isFlipped;
-            updateUI();
-            saveState();
-        }
-
-        /**
-         * Active ou quitte le mode Plein Écran du navigateur
-         */
-        function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(() => {
-                    showToast("Plein écran bloqué par le navigateur");
-                });
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                }
-            }
-        }
-
-        /**
-         * Met à jour l'icône et le texte du bouton Plein Écran selon l'état réel
-         */
-        function updateFullscreenButton() {
-            const btn = document.getElementById('fullscreen-btn');
-            const icon = document.getElementById('fullscreen-icon');
-            const text = document.getElementById('fullscreen-text');
-            if (!btn || !icon || !text) return;
-
-            if (document.fullscreenElement) {
-                btn.classList.add('border-amber-400', 'text-amber-300');
-                text.textContent = 'Quitter';
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>';
-            } else {
-                btn.classList.remove('border-amber-400', 'text-amber-300');
-                text.textContent = 'Plein écran';
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>';
-            }
-        }
-
-        document.addEventListener('fullscreenchange', updateFullscreenButton);
-
-        /**
-         * Change rapidement la couleur d'un joueur en cliquant sur sa pastille
-         */
-        function cyclePlayerTheme(player) {
+        function cycleTheme(player) {
             const key = player === 1 ? 'p1Theme' : 'p2Theme';
             const nextIdx = (THEME_KEYS.indexOf(state[key]) + 1) % THEME_KEYS.length;
             state[key] = THEME_KEYS[nextIdx];
             updateUI();
+            if (navigator.vibrate) navigator.vibrate(15);
             saveState();
         }
 
         /**
-         * Configure l'interaction tactile et souris sur la ligne d'échelle graduée
+         * Sauvegarde les noms modifiés
          */
-        function setupInteractiveScales() {
-            [1, 2].forEach(player => {
-                const track = document.getElementById(`p${player}-scale-track`);
-                let isDragging = false;
+        function saveNames() {
+            state.p1Name = document.getElementById('p1-name').value.trim() || 'Joueur 1';
+            state.p2Name = document.getElementById('p2-name').value.trim() || 'Joueur 2';
+            saveState();
+        }
 
-                const calculateManaFromPointer = (clientX) => {
+        /**
+         * Bascule le mode Face-à-face (rotation à 180° du Joueur 2)
+         */
+        function toggleFlip() {
+            state.isFlipped = !state.isFlipped;
+            updateUI();
+            if (navigator.vibrate) navigator.vibrate(20);
+            saveState();
+        }
+
+        /**
+         * Bascule le mode Plein Écran du navigateur avec gestion d'erreur iframe
+         */
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    const req = document.documentElement.requestFullscreen();
+                    if (req && typeof req.catch === 'function') {
+                        req.catch(() => showToast('Plein écran indisponible ici'));
+                    }
+                } else if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (e) {
+                showToast('Plein écran indisponible ici');
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const btn = document.getElementById('fs-btn');
+            const icon = document.getElementById('fs-icon');
+            if (document.fullscreenElement) {
+                btn.classList.add('border-amber-400');
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>';
+            } else {
+                btn.classList.remove('border-amber-400');
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>';
+            }
+        });
+
+        /**
+         * Configure les Pointer Events pour glisser le doigt sur l'échelle graduée
+         */
+        function setupScaleTouch() {
+            [1, 2].forEach(player => {
+                const track = document.getElementById(`p${player}-track`);
+                let dragging = false;
+
+                const updateFromPointer = (clientX) => {
                     const rect = track.getBoundingClientRect();
                     let ratio = (clientX - rect.left) / rect.width;
-                    // Si le Joueur 2 est pivoté à 180° en mode face-à-face, on inverse le sens de lecture
+                    // Inverse le sens si la zone Joueur 2 est retournée à 180°
                     if (player === 2 && state.isFlipped) {
                         ratio = 1 - ratio;
                     }
                     ratio = Math.max(0, Math.min(1, ratio));
-                    const targetMana = Math.round(ratio * state.maxMana);
-                    setMana(player, targetMana);
+                    setMana(player, Math.round(ratio * MAX_MANA));
                 };
 
                 track.addEventListener('pointerdown', (e) => {
-                    isDragging = true;
+                    dragging = true;
                     track.setPointerCapture(e.pointerId);
-                    calculateManaFromPointer(e.clientX);
+                    updateFromPointer(e.clientX);
                 });
 
                 track.addEventListener('pointermove', (e) => {
-                    if (!isDragging) return;
-                    calculateManaFromPointer(e.clientX);
+                    if (!dragging) return;
+                    updateFromPointer(e.clientX);
                 });
 
-                track.addEventListener('pointerup', (e) => {
-                    isDragging = false;
-                    track.releasePointerCapture(e.pointerId);
-                });
+                const stopDrag = (e) => {
+                    if (!dragging) return;
+                    dragging = false;
+                    try { track.releasePointerCapture(e.pointerId); } catch (err) {}
+                };
+
+                track.addEventListener('pointerup', stopDrag);
+                track.addEventListener('pointercancel', stopDrag);
             });
         }
 
+        /* Modale d'aide */
+        function openHelp() {
+            const m = document.getElementById('help-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeHelp() {
+            const m = document.getElementById('help-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        /* Notification temporaire */
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
             toast.style.opacity = '1';
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1700);
+            toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1400);
         }
 
-        /* --- MODALES --- */
-        function openSettings() {
-            document.getElementById('input-p1-name').value = state.p1Name;
-            document.getElementById('input-p2-name').value = state.p2Name;
-            document.getElementById('input-max-mana').value = state.maxMana;
-            tempModalThemes = { 1: state.p1Theme, 2: state.p2Theme };
-
-            const modal = document.getElementById('settings-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeSettings() {
-            const modal = document.getElementById('settings-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function selectModalTheme(player, theme) {
-            tempModalThemes[player] = theme;
-            if (player === 1) state.p1Theme = theme;
-            else state.p2Theme = theme;
-            applyThemes();
-        }
-
-        function saveSettings() {
-            const p1 = document.getElementById('input-p1-name').value.trim();
-            const p2 = document.getElementById('input-p2-name').value.trim();
-            const max = parseInt(document.getElementById('input-max-mana').value, 10);
-
-            if (p1) state.p1Name = p1;
-            if (p2) state.p2Name = p2;
-            if (!isNaN(max) && max >= 5 && max <= 50) {
-                state.maxMana = max;
-            }
-
-            buildScales();
-            updateUI();
-            saveState();
-            closeSettings();
-            showToast("Paramètres enregistrés !");
-        }
-
-        function openHelpModal() {
-            const modal = document.getElementById('help-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeHelpModal() {
-            const modal = document.getElementById('help-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
+        /* Persistance localStorage */
         function saveState() {
-            try { localStorage.setItem('tcg_mana_scale_v1', JSON.stringify(state)); } catch (e) {}
+            try {
+                localStorage.setItem('tcg_mana_compact_scale_v1', JSON.stringify(state));
+            } catch (e) {}
         }
 
         function loadState() {
             try {
-                const saved = localStorage.getItem('tcg_mana_scale_v1');
-                if (saved) state = { ...state, ...JSON.parse(saved) };
+                const raw = localStorage.getItem('tcg_mana_compact_scale_v1');
+                if (raw) state = { ...state, ...JSON.parse(raw) };
             } catch (e) {}
         }
 
-        window.onload = function() {
+        window.onload = function () {
             loadState();
-            buildScales();
-            setupInteractiveScales();
+            buildScaleTicks();
+            setupScaleTouch();
             updateUI();
         };
     </script>
