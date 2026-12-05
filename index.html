@@ -216,10 +216,16 @@
             <span class="hidden sm:inline">Face-à-face</span>
         </button>
 
+        <!-- Bouton Plein Écran -->
+        <button id="fullscreen-btn" onclick="toggleFullscreen()" title="Activer ou quitter le mode plein écran" class="btn-press flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-semibold border border-slate-700 transition">
+            <svg id="fullscreen-icon" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            <span id="fullscreen-text" class="hidden md:inline">Plein écran</span>
+        </button>
+
         <!-- Bouton Central : Nouveau tour / Réinitialiser les 2 joueurs à 20 -->
-        <button onclick="startTurnBoth()" class="btn-press flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-950/90 to-purple-950/90 hover:from-cyan-900 hover:to-purple-900 text-white text-xs sm:text-sm font-bold border border-slate-700 shadow transition">
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span>Nouveau tour (Tous à <span class="max-mana-display">20</span>)</span>
+        <button onclick="startTurnBoth()" class="btn-press flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-gradient-to-r from-cyan-950/90 to-purple-950/90 hover:from-cyan-900 hover:to-purple-900 text-white text-xs sm:text-sm font-bold border border-slate-700 shadow transition">
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span class="truncate">Tous à <span class="max-mana-display">20</span></span>
         </button>
 
         <!-- Paramètres -->
@@ -572,6 +578,43 @@
             updateUI();
             saveState();
         }
+
+        /**
+         * Active ou quitte le mode Plein Écran du navigateur
+         */
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast("Plein écran bloqué par le navigateur");
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        /**
+         * Met à jour l'icône et le texte du bouton Plein Écran selon l'état réel
+         */
+        function updateFullscreenButton() {
+            const btn = document.getElementById('fullscreen-btn');
+            const icon = document.getElementById('fullscreen-icon');
+            const text = document.getElementById('fullscreen-text');
+            if (!btn || !icon || !text) return;
+
+            if (document.fullscreenElement) {
+                btn.classList.add('border-amber-400', 'text-amber-300');
+                text.textContent = 'Quitter';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>';
+            } else {
+                btn.classList.remove('border-amber-400', 'text-amber-300');
+                text.textContent = 'Plein écran';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
 
         /**
          * Change rapidement la couleur d'un joueur en cliquant sur sa pastille
